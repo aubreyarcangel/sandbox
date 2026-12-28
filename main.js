@@ -79,10 +79,17 @@ function render() {
     ctx.rotate(o.angle);
     ctx.scale(o.flip, 1);
     const s = o.size;
-    ctx.fillStyle = "#33231542";
+    ctx.save();
+    ctx.translate(s * 0.025, s * (o.id === 13 ? 0.28 : 0.415));
+    ctx.scale(s * 0.47, s * 0.095);
+    const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shadow.addColorStop(0, "#33190991");
+    shadow.addColorStop(1, "#33190900");
+    ctx.fillStyle = shadow;
     ctx.beginPath();
-    ctx.ellipse(s * 0.06, s * 0.42, s * 0.35, s * 0.067, 0, 0, 7);
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
     ctx.drawImage(sprites[o.id], -s / 2, -s / 2, s, s);
     if (o === selected) {
       ctx.strokeStyle = "#265644";
@@ -362,28 +369,31 @@ $("#search").onclick = () => {
 };
 const sheet = new Image();
 sheet.onload = () => {
-  const rows = [0, 251, 503, 753, 1015, sheet.height];
+  // Transparent gutters vary slightly across the sculpted clay atlas.
+  const rows = [0, 250, 503, 744, 992, sheet.height];
+  const columns = [0, 268, 500, 748, 1010, sheet.width];
   for (let id = 0; id < 25; id++) {
     const tile = document.createElement("canvas");
     tile.width = tile.height = 250;
     const c = tile.getContext("2d"),
       row = Math.floor(id / 5);
+    const col = id % 5;
+    const left = row === 4 ? 996 : columns[4];
+    const x = col === 4 ? left : columns[col];
+    const w = (col === 3 ? left : columns[col + 1]) - x;
+    const h = rows[row + 1] - rows[row];
+    const scale = 250 / Math.max(w, h);
     c.drawImage(
       sheet,
-      ((id % 5) * sheet.width) / 5,
+      x,
       rows[row],
-      sheet.width / 5,
-      rows[row + 1] - rows[row],
-      0,
-      0,
-      250,
-      250,
+      w,
+      h,
+      (250 - w * scale) / 2,
+      (250 - h * scale) / 2,
+      w * scale,
+      h * scale,
     );
-    const pixels = c.getImageData(0, 0, 250, 250),
-      d = pixels.data;
-    for (let i = 0; i < d.length; i += 4)
-      d[i + 3] = (251 - Math.min(d[i], d[i + 1], d[i + 2])) * 7;
-    c.putImageData(pixels, 0, 0);
     sprites.push(tile);
   }
   shelf();
