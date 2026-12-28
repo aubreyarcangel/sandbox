@@ -8,6 +8,7 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage({
     hasTouch: true,
+    isMobile: true,
     viewport: { width: 1080, height: 810 },
   });
   p.setDefaultTimeout(30000);
@@ -16,8 +17,42 @@ try {
   await p.goto(server.resolvedUrls.local[0]);
   await p.waitForSelector("#s-fox");
   const tap = (id) => p.locator("#" + id).tap();
+  // Hiding the hint on first touch must not count as a camera change.
+  await p.addStyleTag({ content: "#hint { visibility: hidden }" });
   const shot = () => p.locator("#c").screenshot({ timeout: 30000 });
   const start = await shot();
+  const client = await p.context().newCDPSession(p);
+  async function pinch(selector) {
+    const box = await p.locator(selector).boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    for (const gap of [25, 35, 50, 70, 95]) {
+      await client.send("Input.dispatchTouchEvent", {
+        type: gap === 25 ? "touchStart" : "touchMove",
+        touchPoints: [
+          { x: x - gap, y },
+          { x: x + gap, y },
+        ],
+      });
+    }
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    assert.equal(await p.evaluate(() => visualViewport.scale), 1);
+  }
+  await pinch("header");
+  assert(
+    start.equals(await shot()),
+    "Header pinch should leave the tray unchanged",
+  );
+  await pinch("#c");
+  await p.waitForTimeout(300);
+  assert(
+    !start.equals(await shot()),
+    "Pinching the tray should change its view",
+  );
+  await tap("home");
   await tap("s-fox");
   await tap("fbig");
   await tap("fturn");
