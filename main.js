@@ -1,3 +1,4 @@
+import { TrayHistory } from "./history";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/lora/latin-600.css";
 import "./style.css";
@@ -37,13 +38,14 @@ for (const [id, icon] of Object.entries({
 }
 
 /* ---------- 3. Drawing, touch and controls ---------- */
-{
+function startSession(hist = new TrayHistory(), recovery) {
   const $ = (i) => document.getElementById(i),
     cv = $("c"),
     gl = cv.getContext("webgl2", { antialias: true, alpha: true });
   const PI = Math.PI,
     { W, D, NX, NZ, CELL } = Sand;
   if (!gl) {
+    $("hint").hidden = false;
     $("hint").textContent =
       "This browser cannot draw 3D, so the sand tray cannot run here. Try a recent phone, tablet or computer.";
   } else {
@@ -224,10 +226,12 @@ o=vec4(tone(k),1.);}`,
       });
       return { v, b };
     };
+    const gpuMeshes = new WeakMap();
     const gm = (id, v) => {
       const m = Fig.mesh(id, v);
-      if (!m.v) m.v = vao(m.data, [3, 3, 3]).v;
-      return m;
+      if (!gpuMeshes.has(m))
+        gpuMeshes.set(m, { ...m, v: vao(m.data, [3, 3, 3]).v });
+      return gpuMeshes.get(m);
     };
     const gp = new Float32Array(NX * NZ * 2);
     for (let j = 0, k = 0; j < NZ; j++)
@@ -1026,18 +1030,13 @@ o=vec4(tone(k),1.);}`,
       pend = 0;
       touchd();
     };
-    let hist = [],
-      redo = [];
     const mark = () => {
-      hist.push(save());
-      redo = [];
-      if (hist.length > 160) hist = hist.filter((_, i) => !(i % 2) || i > 80);
+      hist.record(save());
       bar();
     };
-
     const bar = () => {
       $("undo").disabled = hist.length < 2;
-      $("redo").disabled = !redo.length;
+      $("redo").disabled = !hist.canRedo;
       $("replay").disabled = hist.length < 2;
     };
 
@@ -1529,11 +1528,12 @@ o=vec4(tone(k),1.);}`,
         if (quiet > 4 || ++pend > 700) flush();
       }
     };
+    let frame;
     const loop = () => {
       if (!replaying) run();
       hiss();
       if (dirty) draw();
-      requestAnimationFrame(loop);
+      frame = requestAnimationFrame(loop);
     };
 
     // --- pointing
@@ -2055,9 +2055,9 @@ o=vec4(tone(k),1.);}`,
       };
       const same = figs.filter((o) => o.t === t).length;
       if (Fig[t].rock) {
-        f.v = (Math.random() * 6) | 0;
+        f.v = (Math.random() * Fig.variantCount) | 0;
         f.yaw = Math.random() * 6.28;
-      } else if (Fig[t].a) f.v = ((Fig[t].v0 || 0) + same) % 6;
+      } else if (Fig[t].a) f.v = ((Fig[t].v0 || 0) + same) % Fig.variantCount;
       figs.push(f);
       inside(f);
       f.y = y ?? support(f, 99) + 1.6;
@@ -2097,7 +2097,7 @@ o=vec4(tone(k),1.);}`,
       ],
       ["fbig", "Bigger", (f) => (f.s = Math.min(2.4, f.s * 1.15))],
       ["fsml", "Smaller", (f) => (f.s = Math.max(0.45, f.s / 1.15))],
-      ["fcol", "Change look", (f) => (f.v = (f.v + 1) % 6)],
+      ["fcol", "Change look", (f) => (f.v = (f.v + 1) % Fig.variantCount)],
       [
         "fdel",
         "Back to shelf",
@@ -2147,7 +2147,8 @@ o=vec4(tone(k),1.);}`,
       f.bt = 0;
       burying = f;
     };
-    addEventListener("keydown", (e) => {
+    const keydown = (e) => {
+      if (e.target.matches("input,select")) return;
       if (e.key === "Escape") {
         menu(false);
         $("ask").hidden = $("info").hidden = true;
@@ -2181,7 +2182,8 @@ o=vec4(tone(k),1.);}`,
         settle();
       }
       if (e.key === "Delete") $("fdel").click();
-    });
+    };
+    addEventListener("keydown", keydown);
 
     // --- tools and shelf
     const TL = [
@@ -2239,9 +2241,7 @@ o=vec4(tone(k),1.);}`,
     const thumbs = {};
     const thumb = (id) => {
       if (thumbs[id]) return thumbs[id];
-      const N = 128,
-        w = cv.width,
-        h = cv.height,
+      const N = Math.min(128, cv.width, cv.height),
         m = gm(id, Fig[id].v0 || 0),
         c = document.createElement("canvas");
       c.width = c.height = N;
@@ -2254,7 +2254,7 @@ o=vec4(tone(k),1.);}`,
         );
       V = look(e, mid, [0, 1, 0]);
       VP = mul(persp(0.225, 1, 0.1, 100), V.m);
-      cv.width = cv.height = N;
+
       gl.viewport(0, 0, N, N);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2289,9 +2289,7 @@ o=vec4(tone(k),1.);}`,
       ]);
       gl.bindVertexArray(m.v);
       gl.drawArrays(gl.TRIANGLES, 0, m.n);
-      c.getContext("2d").drawImage(cv, 0, 0);
-      cv.width = w;
-      cv.height = h;
+      c.getContext("2d").drawImage(cv, 0, cv.height - N, N, N, 0, 0, N, N);
       V = oV;
       VP = oP;
       return (thumbs[id] = c);
@@ -2443,22 +2441,18 @@ o=vec4(tone(k),1.);}`,
       $("more").setAttribute("aria-expanded", o);
     };
     $("more").onclick = () => menu($("menu").hidden);
-    const undo = () => {
+    const navigateHistory = (direction) => {
+      if (replaying) return;
       flush();
-      if (hist.length < 2 || replaying) return;
-      redo.push(hist.pop());
-      load(hist[hist.length - 1]);
-      bar();
+      const snapshot = direction === "undo" ? hist.undo() : hist.redo();
+      if (snapshot) {
+        load(snapshot);
+        bar();
+      }
     };
+    const undo = () => navigateHistory("undo");
     $("undo").onclick = undo;
-    $("redo").onclick = () => {
-      flush();
-      if (replaying || !redo.length) return;
-      const s = redo.pop();
-      hist.push(s);
-      load(s);
-      bar();
-    };
+    $("redo").onclick = () => navigateHistory("redo");
     const say = (t) => {
       $("hint").textContent = t;
       $("hint").hidden = false;
@@ -2474,10 +2468,8 @@ o=vec4(tone(k),1.);}`,
     };
     $("damp").onclick = () => {
       const on = !Sand.damp;
-      Sand.damp = on ? 1 : 0;
-      Sand.slope = on ? 1.35 : 0.62;
+      Sand.setDamp(on);
       $("damp").setAttribute("aria-pressed", on);
-      Sand.busy = true;
       touchd();
     };
     $("swipe").setAttribute("aria-pressed", swipe);
@@ -2497,12 +2489,16 @@ o=vec4(tone(k),1.);}`,
       $("sound").setAttribute("aria-pressed", sound);
       wake();
     };
-    $("fresh").onclick = () => {
-      $("yes").textContent = "New tray";
+    let pendingScene;
+    function askToReplace(scene) {
+      pendingScene = scene;
+      $("yes").textContent = scene === "example" ? "Load example" : "New tray";
       menu(false);
       $("ask").hidden = false;
       $("yes").focus();
-    };
+    }
+    $("fresh").onclick = () => askToReplace("empty");
+    $("demo").onclick = () => askToReplace("example");
     $("no").onclick = () => ($("ask").hidden = true);
     $("yes").onclick = () => {
       $("ask").hidden = true;
@@ -2511,13 +2507,21 @@ o=vec4(tone(k),1.);}`,
       for (const t of Object.values(TOOL)) t.out = t.held = false;
       pend = 0;
       pick(null);
-      hist = [];
-      redo = [];
+      pts.clear();
+      held = ptr = ob = null;
+      pushing = false;
+      $("search").value = "";
+      cat = "Animals";
+      shelf();
+      $("shelf").scrollLeft = 0;
+      $("home").click();
+      $("hint").hidden = true;
+
       dots.length = 0;
       burying = null;
       Sand.busy = false;
-      mark();
-      if ($("yes").textContent === "Load example") example();
+      hist.reset(save());
+      if (pendingScene === "example") example();
       setTool("hand");
       bar();
       touchd();
@@ -2530,7 +2534,7 @@ o=vec4(tone(k),1.);}`,
     $("ok").onclick = () => ($("info").hidden = true);
     let pt = 0;
     const show = (i) => {
-        load(hist[i]);
+        load(hist.at(i));
         $("seek").value = i;
       },
       stop = () => {
@@ -2570,12 +2574,12 @@ o=vec4(tone(k),1.);}`,
     };
     $("seek").oninput = () => {
       stop();
-      load(hist[+$("seek").value]);
+      load(hist.at(+$("seek").value));
     };
     $("pp").onclick = play;
     $("pdone").onclick = () => {
       stop();
-      load(hist[hist.length - 1]);
+      load(hist.at(hist.length - 1));
       mode(false);
     };
 
@@ -2609,14 +2613,14 @@ o=vec4(tone(k),1.);}`,
         P([1 + o, 8], [3 + o, 5], [7 + o, 4], [12 + o, 5.5]);
       tool = "dig";
       for (let i = 0; i < 260 && Sand.step(); i++);
-      hist.push(save());
+      mark();
       const A = (t, x, z, yaw = 0, s = 1, v = 0) => {
         const f = add(t, x, z);
         f.yaw = yaw;
         f.s = s;
         f.v = v;
         f.y = support(f, 99);
-        hist.push(save());
+        mark();
       };
       const q = cam.yaw;
       A("castle", 9, -5, q, 1.1);
@@ -2646,20 +2650,28 @@ o=vec4(tone(k),1.);}`,
     const chestDown = () => {
       const f = figs[figs.length - 1];
       f.y -= 0.45;
-      hist.push(save());
+      mark();
     };
     size();
     theme();
 
-    hist = [save()];
-    if (location.hash === "#example") example();
+    if (recovery) {
+      load(recovery.snapshot);
+      Object.assign(cam, recovery.cam);
+      moved = true;
+      view();
+      vi = recovery.vi;
+      sound = recovery.sound;
+      swipe = recovery.swipe;
+      cat = recovery.cat;
+      mode(false);
+      say("Graphics restored. Your tray is ready.");
+    } else {
+      hist.reset(save());
+      if (location.hash === "#example") example();
+      say("Drag bare sand to orbit. Pinch or scroll to zoom.");
+    }
     setTool("hand");
-    say("Drag bare sand to orbit. Pinch or scroll to zoom.");
-    $("demo").onclick = () => {
-      menu(false);
-      $("ask").hidden = false;
-      $("yes").textContent = "Load example";
-    };
     $("home").onclick = () => {
       cam.yaw = cv.width < cv.height * 0.95 ? PI / 2 : 0;
       vi = 0;
@@ -2687,17 +2699,39 @@ o=vec4(tone(k),1.);}`,
 
     shelf();
     bar();
-    new ResizeObserver(size).observe(cv);
-    new MutationObserver(theme).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    matchMedia("(prefers-color-scheme:dark)").addEventListener("change", theme);
-    cv.addEventListener("webglcontextlost", (e) => {
-      e.preventDefault();
-      location.reload();
-    });
-
-    requestAnimationFrame(loop);
+    const observer = new ResizeObserver(size);
+    observer.observe(cv);
+    cv.addEventListener(
+      "webglcontextlost",
+      (event) => {
+        event.preventDefault();
+        cancelAnimationFrame(frame);
+        stop();
+        clearTimeout(say.t);
+        observer.disconnect();
+        removeEventListener("keydown", keydown);
+        ac?.close();
+        const snapshot = replaying ? hist.at(hist.length - 1) : save();
+        if (!replaying && (pend || ptr || burying)) hist.record(snapshot);
+        const state = { snapshot, cam, vi, cat, sound, swipe };
+        $("hint").hidden = false;
+        $("hint").textContent =
+          "Waiting for graphics to recover. Keep this tab open.";
+        document.body.inert = true;
+        cv.addEventListener(
+          "webglcontextrestored",
+          () => {
+            // Replace the old event target and rebuild all context-specific GPU handles.
+            cv.replaceWith(cv.cloneNode(false));
+            document.body.inert = false;
+            startSession(hist, state);
+          },
+          { once: true },
+        );
+      },
+      { once: true },
+    );
+    frame = requestAnimationFrame(loop);
   }
 }
+startSession();

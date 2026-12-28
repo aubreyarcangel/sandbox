@@ -10,7 +10,7 @@ A client-led digital sand tray for supervised sessions. Choose Move and drag bar
 
 ## Privacy and limitations
 
-Scenes live in page memory. New tray removes the scene and undo history. Refresh loses work. Save image downloads a PNG that survives clearing the tray and may sync to other devices. Follow your organization's consent, storage and retention rules. No analytics, session uploads or external asset requests are built in. Hosting providers may log page requests.
+Scenes live in page memory. New tray removes the scene and undo history. A recoverable WebGL interruption rebuilds graphics in memory. Refreshing or closing the tab loses work. Save image downloads a PNG that survives clearing the tray and may sync to other devices. Follow your organization's consent, storage and retention rules. No analytics, session uploads or external asset requests are built in. Hosting providers may log page requests.
 
 The WebGL 2 engine adapts the supplied Claude sand tray prototype. It uses solid meshes, shadow mapping, a 241 × 161 sand height field, granular settling and temporary session history. Render resolution is capped near 1.45 megapixels. Validate touch scrolling, Pencil input, PNG downloads, memory pressure and sustained drawing on physical iPad 8 Safari before rollout.
 
@@ -18,6 +18,6 @@ The WebGL 2 engine adapts the supplied Claude sand tray prototype. It uses solid
 
 Use Node 22.12+ and run `npm ci`, then `npm run dev`. For production run `npm run build`. Import the repository into Vercel with the Vite preset and output directory `dist`. No environment variables are required.
 
-After building, run `npx playwright install chromium` and `npm test`, or set CHROME_PATH to an installed Chromium executable. The smoke test exercises layout, touch placement, editing, camera controls, digging, undo, download and clear.
+After building, run `npx playwright install chromium` and `npm test`, or set CHROME_PATH to an installed Chromium executable. The smoke test exercises layout, touch placement, editing, simulated WebGL context loss and recovery, camera controls, digging, undo, download and clearing the scene and search field.
 
 Project-local skills under .agents/skills come from [Matt Pocock's skills](https://github.com/mattpocock/skills), excluding deprecated and in-progress material. License in .agents/LICENSE.

@@ -1,4 +1,5 @@
 /* ---------- 2. Sand: a height map that slumps at sand's angle of repose. No drawing code here. ---------- */
+const drySlope = 0.62;
 const Sand = {
   W: 30,
   D: 20,
@@ -6,7 +7,12 @@ const Sand = {
   NZ: 161,
   CELL: 0.125,
   DEPTH: 1.2,
-  slope: 0.62,
+  slope: drySlope,
+  setDamp(on) {
+    this.damp = Number(on);
+    this.slope = on ? 1.35 : drySlope;
+    this.busy = true;
+  },
   busy: false,
 };
 {

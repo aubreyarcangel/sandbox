@@ -23,6 +23,27 @@ try {
   await tap("fturn");
   await tap("undo");
   await tap("redo");
+  await p.evaluate(() => {
+    const canvas = document.querySelector("#c");
+    const ext = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");
+    canvas.addEventListener(
+      "webglcontextlost",
+      () => setTimeout(() => ext.restoreContext(), 100),
+      { once: true },
+    );
+    canvas.dataset.original = "true";
+    window.originalCanvas = canvas;
+    ext.loseContext();
+  });
+  await p.waitForFunction(
+    () =>
+      window.originalCanvas &&
+      document.querySelector("#c") !== window.originalCanvas &&
+      !document.body.inert,
+  );
+  assert(await p.locator("#undo").isEnabled());
+  await tap("undo");
+  await tap("redo");
   await tap("view");
   const above = await shot();
   assert(!above.equals(start));
@@ -39,10 +60,13 @@ try {
   await p.mouse.up();
   const [file] = await Promise.all([p.waitForEvent("download"), tap("save")]);
   assert.equal(file.suggestedFilename(), "sandscape.png");
+  await p.locator("#search").fill("fox");
   await tap("more");
   await tap("fresh");
   await tap("yes");
   assert(await p.locator("#undo").isDisabled());
+  assert.equal(await p.locator("#search").inputValue(), "");
+  assert(await p.locator("#s-bear").isVisible());
   await p.setViewportSize({ width: 810, height: 1080 });
   await tap("k1");
   await tap("s-woman");

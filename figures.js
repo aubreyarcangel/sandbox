@@ -206,6 +206,7 @@ const Fig = {};
     HA = ["#1d1512", "#7a4a22", "#15110f", "#30201a", "#2a1a12", "#d9a94a"],
     TO = ["#d9503f", "#318477", "#e8a92e", "#4b9d6e", "#8a5fb0", "#e57ba0"],
     PA = ["#34486b", "#5b4a3a", "#2c3a44", "#6a6f78", "#3b5a4a", "#45406b"];
+  Fig.variantCount = SK.length;
   const person = (o) => {
     const { hair = "short", dress, grey, hat, tall = 1 } = o,
       k = tall,
