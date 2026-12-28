@@ -13,6 +13,7 @@ import Fig from "./figures";
 import Sand from "./sand";
 import {
   createElement,
+  Pointer,
   Plus,
   Minus,
   Scan,
@@ -1305,6 +1306,10 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
     const run = (n = 1) => {
       // physics
       if (ptr?.kind == "sand") {
+        if (tool == "finger" && !ptr.wait && performance.now() - ptr.tm > 140) {
+          ptr.pending = false;
+          Sand.dig(ptr.p[0], ptr.p[2], SZ[sz], 0, 0, 0.075);
+        }
         if (ptr.wait && performance.now() - ptr.t0 > 320) {
           ptr.wait = null;
           if (tool != "pour") stroke(ptr.p, ptr.p);
@@ -1709,6 +1714,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
             k
               ? Sand.dig(x, z, r, ux, uz, 0.24)
               : Sand.dig(x, z, r, ux, uz, 0.3, T.snap, T.cut);
+          if (tool == "finger") Sand.dig(x, z, r, ux, uz, 0.24);
           if (tool == "smooth") Sand.smooth(x, z, r * 1.5, 0.3);
         }
       }
@@ -1783,12 +1789,13 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
         ptr = { kind: "many" };
         for (const q of pts.values()) {
           q.p = hitSand(ray({ clientX: q.x, clientY: q.y }));
-          if (q.p && tool != "pour") stroke(q.p, q.p, 0.55);
+          if (q.p && tool != "pour")
+            stroke(q.p, q.p, tool === "finger" ? SZ[sz] : 0.55);
         }
         return;
       }
       if (pts.size > 1) {
-        if (ptr?.kind == "sand" && !ptr.wait) settle();
+        if (ptr?.kind == "sand" && !ptr.wait && !ptr.pending) settle();
         drop(false);
         ptr = null;
         letGo();
@@ -1799,14 +1806,16 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
         return;
       }
       const lifted =
-          e.pointerType == "touch"
-            ? tool == "pour"
-              ? 84
-              : 42
-            : e.pointerType == "pen"
-              ? 20
-              : 0,
-        grab = e.button === 2 ? null : hitTool(e);
+          tool === "finger"
+            ? 0
+            : e.pointerType == "touch"
+              ? tool == "pour"
+                ? 84
+                : 42
+              : e.pointerType == "pen"
+                ? 20
+                : 0,
+        grab = e.button === 2 || tool === "finger" ? null : hitTool(e);
       let d = ray(e),
         s = hitSand(d);
       let f = e.button === 2 ? null : hitFig(d, s ? s[3] + 0.05 : 1e9);
@@ -1832,7 +1841,6 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
       if (grab && (!f || grab.d < 6)) {
         const t = TOOL[grab.n],
           b = cv.getBoundingClientRect();
-        sz = t.sz;
         setTool(grab.n);
         pick(null);
         const w = e.pointerType == "touch" ? (grab.n == "pour" ? 84 : 42) : 0,
@@ -1891,6 +1899,8 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
           kind: "sand",
           p,
           wait: f,
+          // Let a second touch start a pinch before making a dent.
+          pending: tool === "finger" && !f,
           t0: performance.now(),
           tm: performance.now(),
           x: e.clientX,
@@ -1898,7 +1908,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
           off: [0, s && f ? 0 : -lifted],
           lift: lifted,
         };
-        if (!f) {
+        if (!f && !ptr.pending) {
           hold(p);
           if (tool != "pour") stroke(p, p);
         }
@@ -1916,9 +1926,10 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
           g = hitSand(ray(e));
         if (g) {
           if (tool == "pour") Sand.pour(g[0], g[2], 0.5, 0.1);
-          else if (q.p) stroke(q.p, g, 0.55);
-          q.p = g;
+          else if (q.p) stroke(q.p, g, tool === "finger" ? SZ[sz] : 0.55);
         }
+        // A finger returning from outside the tray starts a new trail.
+        q.p = g;
         return;
       }
       if (pts.size > 1) {
@@ -1977,7 +1988,10 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
         ptr.x = e.clientX;
         ptr.y = e.clientY;
       } else if (ptr.kind == "fig") carry(e);
-      else if (ptr.wait && Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) < 8)
+      else if (
+        (ptr.wait || ptr.pending) &&
+        Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) < 8
+      )
         return;
       else {
         const o = ptr.off;
@@ -2005,6 +2019,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
             ptr.wait = null;
             hold(ptr.p);
           }
+          ptr.pending = false;
           if (tool != "pour") stroke(ptr.p, g);
           ptr.p = g;
           ptr.tm = performance.now();
@@ -2048,14 +2063,19 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
         else say("Swipe quickly across an object to knock it over.");
       } else if (p.kind == "sand") {
         if (p.wait?.tool) {
-          sz = TOOL[p.wait.tool].sz;
           setTool(p.wait.tool);
           say(HOW[p.wait.tool]);
         } else if (p.wait) {
           setTool("hand");
           pick(p.wait);
           say("Now drag it to move it.");
-        } else settle();
+        } else {
+          if (p.pending) {
+            if (e.type !== "pointerup") return;
+            stroke(p.p, p.p);
+          }
+          settle();
+        }
       } else if (p.kind == "fig") {
         if (p.go || p.isNew) {
           held = null;
@@ -2125,6 +2145,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
     };
     const FB = [
       ["customize", "Customize"],
+      ["fswipe", "Swipe to knock over"],
       ["fbur", "Lower"],
       ["fcov", "Cover"],
       ["fknk", "Knock over", (f) => knock(f)],
@@ -2236,6 +2257,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
     // --- tools and shelf
     const TL = [
       ["hand", "Move"],
+      ["finger", "Fingers"],
       ["dig", "Shovel"],
       ["pour", "Bucket"],
       ["smooth", "Smoother"],
@@ -2253,10 +2275,12 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
     };
     const setTool = (t) => {
         tool = t;
+        if (TOOL[t]?.out) sz = TOOL[t].sz;
         tools();
       },
       HOW = {
         hand: "Drag an object to move it.",
+        finger: "Press or drag to dig. Use three fingers for separate trails.",
         dig: "Drag to dig, or hold still to dig a hole.",
         pour: "Hold to pour. Works over objects too.",
         smooth: "Rub to flatten the sand.",
@@ -2265,11 +2289,11 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
     TL.forEach(
       ([i]) =>
         ($("t-" + i).onclick = () => {
-          if (i === tool && TOOL[i]?.out) {
-            TOOL[i].out = false;
+          if (i === tool && (i === "finger" || TOOL[i]?.out)) {
+            if (TOOL[i]) TOOL[i].out = false;
             setTool("hand");
             touchd();
-            say("Back on the shelf.");
+            say(i === "finger" ? HOW.hand : "Back on the shelf.");
             return;
           }
           setTool(i);
@@ -2281,6 +2305,13 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
       (i) =>
         ($("z" + i).onclick = () => {
           sz = i;
+          // Picking up a resting tool reads its own size. Resize it now too.
+          const t = TOOL[tool];
+          if (t?.out) {
+            t.sz = sz;
+            t.rest = 0;
+            touchd();
+          }
           tools();
           say(["Small", "Medium", "Large"][i] + " tool");
         }),
@@ -2343,7 +2374,13 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
       dirty = true;
       return customLook ? c : (thumbs[id] = c);
     };
-    TL.forEach(([i]) => $("t-" + i).prepend(thumb("_" + i)));
+    TL.forEach(([i]) =>
+      $("t-" + i).prepend(
+        i === "finger"
+          ? createElement(Pointer, { "aria-hidden": "true" })
+          : thumb("_" + i),
+      ),
+    );
     $("customize").onclick = () => {
       if (!sel || !Fig[sel.t].person) return;
       flush();
@@ -2540,10 +2577,13 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
       $("damp").setAttribute("aria-pressed", on);
       touchd();
     };
-    $("swipe").setAttribute("aria-pressed", swipe);
-    $("swipe").onclick = () => {
+    const syncSwipe = () => {
+      for (const id of ["swipe", "fswipe"])
+        $(id).setAttribute("aria-pressed", swipe);
+    };
+    $("fswipe").onclick = $("swipe").onclick = () => {
       swipe = !swipe;
-      $("swipe").setAttribute("aria-pressed", swipe);
+      syncSwipe();
       if (swipe) setTool("hand");
       menu(false);
       say(
@@ -2583,7 +2623,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
       sound = false;
       swipe = false;
       $("sound").setAttribute("aria-pressed", false);
-      $("swipe").setAttribute("aria-pressed", false);
+      syncSwipe();
       shelf();
       $("shelf").scrollLeft = 0;
       $("home").click();
@@ -2743,6 +2783,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
       if (location.hash === "#example") example();
       say("Drag empty sand to look around. Pinch or scroll to zoom.");
     }
+    syncSwipe();
     setTool("hand");
     $("home").onclick = () => {
       cam.yaw = cv.width < cv.height * 0.95 ? PI / 2 : 0;

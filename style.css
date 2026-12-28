@@ -204,7 +204,7 @@ footer {
 }
 #tools {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 110px));
+  grid-template-columns: repeat(6, minmax(0, 110px));
   justify-content: center;
   gap: 6px;
   padding: 8px 10px 6px;
@@ -216,7 +216,8 @@ footer {
   display: grid;
   justify-items: center;
 }
-#tools canvas {
+#tools canvas,
+#tools svg {
   position: static;
   width: 48px;
   height: 48px;
@@ -275,7 +276,8 @@ footer {
     height: 66px;
   }
   #shelf canvas,
-  #tools canvas {
+  #tools canvas,
+  #tools svg {
     width: 36px;
     height: 36px;
   }
@@ -372,10 +374,11 @@ header button {
 #tools button {
   gap: 0;
   font-size: 13px;
-  height: clamp(52px, 9vh, 82px);
+  height: clamp(52px, 8vh, 76px);
 }
-#tools canvas {
-  height: clamp(30px, 6vh, 55px);
+#tools canvas,
+#tools svg {
+  height: clamp(30px, 5vh, 49px);
   width: auto;
 }
 #menu {
@@ -501,7 +504,7 @@ input {
     left: 50%;
     bottom: 5px;
     transform: translateX(-50%);
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     width: min(95%, 390px);
     padding: 3px;
   }
@@ -547,7 +550,8 @@ input {
     height: 38px;
     font-size: 11px;
   }
-  #tools canvas {
+  #tools canvas,
+  #tools svg {
     height: 22px;
   }
   #sizes,
@@ -749,4 +753,24 @@ dialog form {
   color: var(--on);
   max-width: 80%;
   white-space: normal;
+}
+#t-finger svg {
+  color: #ad6529;
+  width: 75%;
+  padding: 3px;
+}
+#t-finger[aria-pressed="true"] svg {
+  color: inherit;
+}
+#figs #fswipe[aria-pressed="true"] {
+  background: var(--sand);
+}
+@media (max-width: 700px) and (min-height: 591px) {
+  #tools button {
+    font-size: 11px;
+  }
+  #tools canvas,
+  #tools svg {
+    height: 29px;
+  }
 }
