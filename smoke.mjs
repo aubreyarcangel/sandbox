@@ -54,6 +54,12 @@ try {
   );
   await tap("home");
   await tap("s-fox");
+  const pressed = async (id) =>
+    (await p.locator("#" + id).getAttribute("aria-pressed")) === "true";
+  await tap("fswipe");
+  assert(await pressed("swipe"));
+  await tap("fswipe");
+  assert(!(await pressed("swipe")));
   await tap("fbig");
   await tap("fturn");
   await tap("undo");
@@ -84,10 +90,17 @@ try {
   assert(!above.equals(start));
   await tap("home");
   await tap("t-dig");
+  await tap("z2");
   await p.mouse.move(410, 360);
   await p.mouse.down();
   await p.mouse.move(540, 410, { steps: 4 });
   await p.mouse.up();
+  await tap("z0");
+  await p.touchscreen.tap(540, 410);
+  assert(
+    await pressed("z0"),
+    "Picking up the shovel should keep the smaller size",
+  );
   await tap("t-hand");
   await p.mouse.move(300, 250);
   await p.mouse.down();
@@ -116,6 +129,51 @@ try {
   assert.equal(await p.locator("#search").inputValue(), "");
   assert(await p.locator("#s-bear").isVisible());
   await p.setViewportSize({ width: 810, height: 1080 });
+  await tap("t-finger");
+  await tap("z1");
+  await pinch("#c");
+  await tap("home");
+  assert(await p.locator("#undo").isDisabled(), "Pinching should not dig");
+  const flat = await shot();
+  const tray = await p.locator("#c").boundingBox();
+  const point = { x: tray.x + tray.width / 2, y: tray.y + tray.height / 2 };
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [point],
+  });
+  await p.waitForTimeout(500);
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ ...point, x: point.x + 80 }],
+  });
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await p.waitForSelector("#undo:enabled");
+  assert(!flat.equals(await shot()), "A finger should leave a trail");
+  assert(await pressed("t-finger"));
+  await tap("undo");
+  const fingers = [-80, 0, 80].map((dx) => ({ ...point, x: point.x + dx }));
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: fingers,
+  });
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: fingers.map(({ x, y }) => ({ x, y: y + 80 })),
+  });
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await p.waitForSelector("#undo:enabled");
+  assert(!flat.equals(await shot()), "Three fingers should move sand");
+  await tap("undo");
+  assert(
+    await p.locator("#undo").isDisabled(),
+    "One undo clears all three trails",
+  );
   await tap("k1");
   await tap("s-woman");
   assert(await p.locator("#figs").isVisible());
