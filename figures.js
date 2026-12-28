@@ -221,12 +221,12 @@ const Fig = {};
       hair: appearance?.style ?? o.hair,
       dress: appearance?.dress ?? o.dress,
     };
-    const { hair = "short", dress, grey, hat, tall = 1 } = o,
+    const { hair = "short", dress, hat, tall = 1 } = o,
       k = tall,
       hd = 0.435 * Math.sqrt(k),
       w = o.w || 0.36,
       Y = (y) => y * k;
-    const h = grey && !appearance ? "#cfcac3" : "hair",
+    const h = "hair",
       top = o.top || "top";
     if (!o.sit) {
       if (dress)
@@ -483,25 +483,19 @@ const Fig = {};
       two((s) =>
         S("#ffeecf", s * 0.64, 1.4, -0.36, 0.48, 0.87, 0.18, [0, 0, -s * 0.56]),
       );
-      person({ hair: "long", dress: true, top: "#fff2d5" });
+      person({ top: "#fff2d5" });
       T("#edb84b", 0, 2.99, 0, 0.4, 0.067);
     },
     1,
   );
-  D("adult", "Adult", PP, () => person({ hair: "curls" }), 1);
-  D("teen", "Teen", PP, () => person({ hair: "long", tall: 0.86 }), 1);
-  D("child", "Child", PP, () => person({ tall: 0.68, hair: "curls" }), 1);
-  D("older", "Older adult", PP, () => person({ grey: 1, tall: 0.99 }), 1);
-  D("wrap", "Person in scarf", PP, () => person({ hair: "wrap" }), 1);
-  D("woman", "Adult in dress", PP, () => person({ hair: "long", dress: 1 }), 1);
+  D("adult", "Adult", PP, () => person({}), 1);
+  D("teen", "Teen", PP, () => person({ tall: 0.86 }), 1);
+  D("child", "Child", PP, () => person({ tall: 0.68 }), 1);
+  D("older", "Older adult", PP, () => person({ tall: 0.99 }), 1);
+  D("wrap", "Person in scarf", PP, () => person({}), 1);
+  D("woman", "Adult in dress", PP, () => person({}), 1);
   D("man", "Adult in pants", PP, () => person({ w: 0.42, tall: 1.06 }), 1);
-  D(
-    "girl",
-    "Child in dress",
-    PP,
-    () => person({ hair: "tails", dress: 1, tall: 0.68 }),
-    1,
-  );
+  D("girl", "Child in dress", PP, () => person({ tall: 0.68 }), 1);
   D("boy", "Child in pants", PP, () => person({ tall: 0.68 }), 1);
   D(
     "baby",
@@ -525,7 +519,7 @@ const Fig = {};
     "Cane user",
     PP,
     () => {
-      person({ grey: 1, hair: "bun", tall: 0.95 });
+      person({ tall: 0.95 });
       C("#7a4b2a", 0.72, 0, 0.3, 0.05, 0.05, 1.25);
       S("#7a4b2a", 0.72, 1.27, 0.3, 0.1, 0.07, 0.16);
       two((s) => T("#333333", s * 0.14, 2.2, 0.35, 0.1, 0.018, [1.57, 0, 0]));
@@ -546,12 +540,22 @@ const Fig = {};
       B("#3b4d66", 0, 0.7, -0.45, 0.9, 0.95, 0.1);
       const o = out;
       out = [];
-      person({ hair: "short", sit: 1 });
+      person({ sit: 1 });
       for (let i = 1; i < out.length; i += 9) out[i] -= 0.35;
       for (const v of out) o.push(v);
       out = o;
+      if (appearance.dress) S("top", 0, 0.9, 0.39, 0.44, 0.21, 0.59);
       two((s) => {
-        C("pants", s * 0.2, 0.86, 0, 0.15, 0.13, 0.75, [1.57, 0, 0]);
+        C(
+          appearance.dress ? "top" : "pants",
+          s * 0.2,
+          0.86,
+          0,
+          0.15,
+          0.13,
+          0.75,
+          [1.57, 0, 0],
+        );
         C("pants", s * 0.2, 0.2, 0.75, 0.11, 0.12, 0.65);
         S("#4a3326", s * 0.2, 0.18, 0.83, 0.13, 0.1, 0.22);
       });
@@ -595,7 +599,7 @@ const Fig = {};
     "Doctor",
     PP,
     () => {
-      person({ hair: "bun", top: "#f4f6f8" });
+      person({ top: "#f4f6f8" });
       T("#39536b", 0, 1.78, 0.1, 0.25, 0.035, [0.5, 0, 0]);
       S("#b9c2ca", 0, 1.5, 0.3, 0.08);
     },
@@ -969,7 +973,7 @@ const Fig = {};
     "Fairy",
     FA,
     () => {
-      person({ hair: "long", dress: 1, tall: 0.75 });
+      person({ tall: 0.75 });
       two((s) => {
         S("#c9ecf5", s * 0.6, 1.75, -0.3, 0.42, 0.6, 0.05, [0, 0, -s * 0.6]);
         S("#c9ecf5", s * 0.5, 1.1, -0.3, 0.3, 0.42, 0.05, [0, 0, s * 0.6]);
@@ -2952,10 +2956,11 @@ const Fig = {};
     const custom = appearance;
     if (custom) v = custom.outfit;
     const f = Fig[id];
+    appearance = custom ?? f.look?.(v);
     out = [];
     pal = {
       sk: Fig.skinTones[custom?.skin ?? v],
-      hair: Fig.hairColors[custom?.hair ?? v],
+      hair: Fig.hairColors[appearance?.hair ?? v],
       top: TO[v],
       pants: PA[v],
       a: Array.isArray(f.a) ? f.a[v] : "#888888",
@@ -3029,11 +3034,19 @@ const Fig = {};
       "girl",
       "boy",
       "elder",
+      "chair",
       "fairy",
       "angel",
     ].includes(id);
     f.canStyle = !!style && !["fire", "officer"].includes(id);
-    f.canColor = !["fire", "officer", "doctor", "angel"].includes(id);
+    f.canChangeHairColor = !["wizard", "fire", "officer"].includes(id);
+    if (!["fire", "officer", "doctor", "angel"].includes(id)) {
+      f.outfitColors = id === "wizard" ? f.a : Fig.clothes;
+      f.outfitNames =
+        id === "wizard"
+          ? ["Indigo", "Plum", "Green", "Red", "Gray", "Ochre"]
+          : ["Red", "Teal", "Gold", "Green", "Purple", "Pink"];
+    }
     f.look = (v) =>
       typeof v === "object"
         ? v

@@ -60,6 +60,12 @@ try {
   await p.mouse.up();
   await tap("cover");
   assert(await p.locator("#privacy").isVisible());
+  assert.equal(
+    await p
+      .locator("#privacy")
+      .evaluate((el) => getComputedStyle(el, "::backdrop").backgroundColor),
+    "rgb(238, 233, 223)",
+  );
   await tap("resume");
   await tap("save");
   const [file] = await Promise.all([

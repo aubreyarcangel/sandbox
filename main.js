@@ -2330,7 +2330,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
           target.v = look;
           inside(target);
           touchd();
-          mark();
+          settle();
         },
       );
     };
@@ -2352,13 +2352,14 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
             $("shelf").scrollLeft = 0;
           }),
       );
+      const query = $("search").value.trim().toLowerCase();
       $("shelf").textContent = "";
       for (const id of Fig.ids.filter((i) =>
-        $("search").value
+        query
           ? [Fig[i].name, Fig[i].keywords, Fig[i].cat]
               .join(" ")
               .toLowerCase()
-              .includes($("search").value.toLowerCase().trim())
+              .includes(query)
           : Fig[i].cat === cat,
       )) {
         const b = document.createElement("button");
@@ -2435,7 +2436,7 @@ void main(){ivec2 i=ivec2(aP);float h=H(i),a=H(i+ivec2(1,0)),b=H(i-ivec2(1,0)),c
         $("shelf").append(b);
       }
       if (!$("shelf").children.length) $("shelf").textContent = "No matches";
-      if (!$("search").value && cat == Fig.cats[0]) {
+      if (!query && cat == Fig.cats[0]) {
         const b = document.createElement("button"),
           c = document.createElement("canvas");
         b.id = "s-handful";

@@ -16,3 +16,9 @@ for (const id of Fig.ids) {
 }
 assert(after < before);
 console.log({ before, after });
+
+import { contactWeight } from "./materials.js";
+assert.equal(contactWeight(-2, 1), 0);
+assert.equal(contactWeight(2, 1), 0);
+assert(contactWeight(-0.9, 1) < contactWeight(0, 1));
+assert(contactWeight(0, 1) > 0);

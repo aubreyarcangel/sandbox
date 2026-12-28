@@ -81,7 +81,7 @@ export function editFigure(figure, preview, commit) {
       none: "No hair",
       wrap: "Headscarf",
     });
-  if (!["wizard", "fire", "officer"].includes(figure.t))
+  if (catalog.canChangeHairColor)
     swatches("Hair color", "hair", Fig.hairColors, [
       "Dark brown",
       "Chestnut",
@@ -94,14 +94,12 @@ export function editFigure(figure, preview, commit) {
     ]);
   if (catalog.canDress)
     select("Clothes", "dress", { false: "Pants", true: "Dress" });
-  if (catalog.canColor)
+  if (catalog.outfitColors)
     swatches(
       "Clothing color",
       "outfit",
-      figure.t === "wizard" ? catalog.a : Fig.clothes,
-      figure.t === "wizard"
-        ? ["Indigo", "Plum", "Green", "Red", "Gray", "Ochre"]
-        : ["Red", "Teal", "Gold", "Green", "Purple", "Pink"],
+      catalog.outfitColors,
+      catalog.outfitNames,
     );
   panel.querySelector("#applyLook").onclick = () => {
     if (Object.keys(draft).some((key) => draft[key] !== original[key]))

@@ -708,7 +708,7 @@ dialog form {
 }
 
 #privacy::backdrop {
-  background: var(--table);
+  background: var(--table, #eee9df);
 }
 #privacy {
   width: min(320px, 90%);

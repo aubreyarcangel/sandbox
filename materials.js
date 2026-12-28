@@ -1,5 +1,13 @@
 // One seamless tile supplies grain, mineral flecks and surface-normal variation.
 // Mipmaps keep the fine pattern stable as the view tilts and zooms.
+export function contactWeight(offset, height) {
+  const exposed = Math.max(
+    0,
+    Math.min(1, (offset + height) / Math.max(0.01, height * 0.35)),
+  );
+  return 135 * exposed * Math.max(0, 1 - Math.max(0, offset) / 1.6);
+}
+
 export function installMaterials(gl) {
   function bind(unit) {
     gl.activeTexture(unit);
@@ -56,8 +64,7 @@ export function installMaterials(gl) {
     pixels.fill(0);
     for (const f of figures) {
       const b = base(f);
-      const height = Math.max(0, f.y - sand.at(f.x, f.z));
-      const weight = 135 * Math.max(0, 1 - height / 1.6);
+      const weight = contactWeight(f.y - sand.at(f.x, f.z), b.h);
       if (!weight) continue;
       const x = (f.x + (b.x0 + b.x1) * 0.5) * 8 + w / 2 - 0.5;
       const z = (f.z + (b.z0 + b.z1) * 0.5) * 8 + h / 2 - 0.5;

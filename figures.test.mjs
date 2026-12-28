@@ -27,3 +27,14 @@ test("Opening the editor preserves the model and complexion changes only affect 
     }
   }
 });
+
+test("Wheelchair user clothing can change independently of skin tone", () => {
+  const model = Fig.chair;
+  assert(model.canDress);
+  const original = model.look(model.v0);
+  const changed = { ...original, dress: true };
+  const data = Fig.mesh("chair", changed).data;
+  assert(data.every(Number.isFinite));
+  assert(data.length > Fig.mesh("chair", original).data.length);
+  assert.equal(changed.skin, original.skin);
+});
