@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sandscape | Sand tray</title>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <svg aria-hidden="true" width="45" height="38" viewBox="0 0 45 38">
+          <circle cx="26" cy="10" r="8" fill="#d89746" />
+          <path
+            fill="currentColor"
+            d="M1 19 Q10 9 23 18 T44 17 Q36 31 19 21 Q10 16 1 22ZM1 25 Q9 19 20 25 T43 24 Q27 39 1 25M5 31 Q17 34 29 34 Q15 39 5 31"
+          /></svg
+        >Sandscape
+      </h1>
+      <div class="actions">
+        <button id="undo" aria-label="Undo"></button
+        ><button id="redo" aria-label="Redo"></button><i></i
+        ><button id="clear" aria-label="Clear tray">
+          <span>Clear tray</span></button
+        ><button id="save" aria-label="Save image">
+          <span>Save image</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section>
+        <nav></nav>
+        <article>
+          <div class="frame">
+            <canvas
+              id="tray"
+              width="1200"
+              height="900"
+              aria-label="Sand tray"
+            ></canvas>
+            <div id="edit" hidden></div>
+          </div>
+          <footer>
+            <label
+              >Brush size<input
+                aria-label="Brush size"
+                type="range"
+                min="12"
+                max="110"
+                value="42" /><b></b></label
+            ><i></i>
+            <div id="tones">Sand</div>
+            <button
+              id="focus"
+              aria-label="Toggle distraction-free view"
+            ></button>
+          </footer>
+        </article>
+      </section>
+      <aside>
+        <div class="heading">
+          <h2>Miniatures</h2>
+          <button id="search" aria-label="Search miniatures"></button>
+        </div>
+        <input
+          id="query"
+          hidden
+          type="search"
+          placeholder="Search miniatures"
+          aria-label="Find miniature"
+        /><select aria-label="Category">
+          <option>All categories</option>
+        </select>
+        <div id="grid"></div>
+      </aside>
+    </main>
+    <noscript>Enable JavaScript to use the interactive tray.</noscript>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
