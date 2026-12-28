@@ -19,7 +19,8 @@
         >Sandscape
       </h1>
       <button id="undo">Undo</button><button id="redo">Redo</button
-      ><button id="view">View</button><button id="save">Save image</button
+      ><button id="cover">Hide tray</button><button id="view">View</button
+      ><button id="save">Save image</button
       ><button id="more" aria-expanded="false">More</button>
     </header>
     <main id="stage">
@@ -48,12 +49,12 @@
       </div>
       <div class="row" id="figs" hidden></div>
       <div id="menu" hidden>
-        <button id="replay">Watch how it was built</button>
+        <button id="replay">Replay this scene</button>
         <button id="damp" aria-pressed="false">
           Damp sand (holds its shape)
         </button>
         <button id="swipe" aria-pressed="false">Swipe to knock over</button>
-        <button id="sound" aria-pressed="true">Sound</button>
+        <button id="sound" aria-pressed="false">Sound</button>
         <select id="tone" aria-label="Sand color">
           <option>Golden sand</option>
           <option>Earth sand</option>
@@ -74,52 +75,72 @@
       <div class="sheet" id="info" hidden>
         <div role="dialog" aria-label="How to use it">
           <h2>How to use it</h2>
+          <p>
+            You choose what goes in the tray and what it means. You can leave it
+            empty, pause, or change your mind.
+          </p>
           <ul>
             <li>
-              <b>Move objects:</b> choose Move, or tap any object, then drag it.
-              Drop one on another to stack them.
+              Tap a miniature to add it. Choose Move to drag it around. Place
+              one on another to stack them.
             </li>
             <li>
-              <b>Shape the sand:</b> choose the shovel, bucket, smoother or
-              rake. The Size dots change how big the tool is.
+              Tap a person and choose Customize. Anyone can stand for you,
+              someone you know, or someone you imagine.
             </li>
             <li>
-              <b>Put a tool down:</b> let go and it drops where it is. Touch it
-              to pick it up again, or tap its button to put it back on the
-              shelf.
+              Use the shovel to dig, the bucket to add sand, the smoother to
+              flatten it, or the rake to make lines. Tap the same tool again to
+              put it away.
             </li>
             <li>
-              <b>Knock over a stack:</b> tap anything in the stack, then Knock
-              over. Or turn on Swipe to knock over in More, choose Move, and
-              swipe through it from the sand.
+              Hold Lower to move a piece down, or tap Cover to add sand over it.
+              Use the shovel to uncover it.
             </li>
             <li>
-              <b>Dig around something:</b> with the shovel, drag beside it or
-              hold still for a hole. It sinks as the sand goes.
+              Choose Move and drag empty sand to look around. Pinch or use + and
+              − to zoom.
             </li>
             <li>
-              <b>Bury:</b> tap an object, then hold Push down, or tap Bury to
-              cover it completely.
-            </li>
-            <li>
-              <b>Add objects:</b> tap one on the shelf, or pull it up into the
-              tray.
-            </li>
-            <li>
-              <b>Look around:</b> in Move, drag empty sand to orbit. Pinch or
-              scroll to zoom. View cycles through three angles. Three or more
-              fingers all move the sand while a tool is chosen.
+              Hide tray covers the screen until you choose Show tray. Anyone can
+              show it again. Undo takes back a change. More lets you turn on
+              sound or replay the scene together.
             </li>
           </ul>
           <p>
-            This is a prototype for trying out the feel, not for use in
-            sessions. Save an image before leaving. Reloading clears the tray.
+            This is a prototype. Reloading clears the tray. Saving an image is
+            optional. Ask everyone involved before saving or replaying.
           </p>
           <button id="ok" aria-pressed="true">Got it</button>
         </div>
       </div>
     </main>
 
+    <dialog id="privacy" aria-labelledby="privacyTitle">
+      <h2 id="privacyTitle">Tray hidden</h2>
+      <form method="dialog"><button id="resume">Show tray</button></form>
+    </dialog>
+    <dialog id="appearance" aria-labelledby="lookTitle">
+      <h2 id="lookTitle">Customize your figure</h2>
+      <div class="editor">
+        <div class="preview" aria-hidden="true"></div>
+        <div class="options"></div>
+      </div>
+      <form method="dialog">
+        <button>Cancel</button
+        ><button type="button" id="applyLook">Done</button>
+      </form>
+    </dialog>
+    <dialog id="export" aria-labelledby="exportTitle">
+      <h2 id="exportTitle">Save a picture of this tray?</h2>
+      <p>
+        Check that everyone is comfortable saving it. The picture stays on this
+        device and may sync to other devices, even after you clear the tray.
+      </p>
+      <form method="dialog">
+        <button>Cancel</button><button id="download">Save image</button>
+      </form>
+    </dialog>
     <footer>
       <div class="row" id="play" hidden>
         <button id="pp">Play</button
@@ -135,6 +156,9 @@
         <div id="library">
           <input
             type="search"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
             id="search"
             placeholder="Search miniatures"
             aria-label="Search miniatures"

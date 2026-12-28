@@ -566,3 +566,186 @@ input {
     height: 30px;
   }
 }
+dialog {
+  border: 0;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  background: var(--panel);
+  width: min(680px, 94%);
+  max-height: 92%;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #16271fc2;
+}
+dialog h2 {
+  font:
+    600 24px Lora,
+    serif;
+  margin: 0 0 18px;
+  color: var(--head);
+}
+#export {
+  width: min(420px, 94%);
+  font-size: 16px;
+  line-height: 1.5;
+}
+dialog form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+#applyLook,
+#figs #customize,
+#download {
+  background: var(--sand);
+  color: white;
+}
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 1.6fr);
+  gap: 20px;
+}
+.preview {
+  display: grid;
+  place-items: center;
+  background: var(--tile);
+  border-radius: 16px;
+}
+.preview canvas {
+  position: static;
+  width: 100%;
+  height: auto;
+}
+.options {
+  display: grid;
+  gap: 10px;
+}
+.options fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.options legend {
+  padding: 0;
+  margin-bottom: 3px;
+}
+.options button {
+  position: relative;
+  display: grid;
+  place-content: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+}
+.options button:after {
+  content: "";
+  background: var(--sample);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.options button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--sand);
+}
+.options label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.options select {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #d5d6cd;
+  padding: 0 8px;
+  background: var(--panel);
+}
+#shelf button {
+  width: auto;
+  min-width: 91px;
+  padding-inline: 8px;
+}
+#figs {
+  justify-content: flex-start;
+  scrollbar-width: thin;
+}
+#figs button {
+  background: var(--tile);
+}
+#cats {
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  dialog {
+    padding: 14px;
+  }
+  .editor {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .preview canvas {
+    width: 120px;
+  }
+  dialog h2 {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+  .options button {
+    min-width: 40px;
+    width: 40px;
+  }
+}
+
+#privacy::backdrop {
+  background: var(--table, #eee9df);
+}
+#privacy {
+  width: min(320px, 90%);
+  text-align: center;
+}
+#privacy form {
+  justify-content: center;
+}
+#resume {
+  color: white;
+  background: var(--sand);
+}
+@media (max-width: 399px) {
+  header h1 svg {
+    display: none;
+  }
+  header h1 {
+    font-size: 15px;
+  }
+  header button {
+    padding: 0;
+    min-width: 40px;
+  }
+}
+@media (max-width: 319px) {
+  header h1 {
+    font-size: 0;
+  }
+}
+#graphics-check {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--sand);
+  color: var(--on);
+  max-width: 80%;
+  white-space: normal;
+}

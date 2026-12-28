@@ -1,7 +1,8 @@
 /* ---------- 1. Figures: each is a list of simple solids. Swap this section for real 3D models later. ---------- */
 const Fig = {};
 {
-  let out,
+  let appearance,
+    out,
     pal = {};
   const rgb = (h) => {
     const n = parseInt((pal[h] || h).slice(1), 16);
@@ -43,8 +44,9 @@ const Fig = {};
   // ellipsoid: centre, radii
   const S = (col, x, y, z, a, b = a, c = a, R) => {
     const t = [],
-      N = 14,
-      M = 9,
+      radius = Math.max(a, b, c),
+      N = radius < 0.1 ? 8 : radius < 0.22 ? 10 : radius > 0.55 ? 18 : 14,
+      M = radius < 0.1 ? 5 : radius < 0.22 ? 7 : radius > 0.55 ? 11 : 9,
       f = (i, j) => {
         const u = (i / N) * 6.2832,
           v = (j / M) * 3.14159,
@@ -201,19 +203,30 @@ const Fig = {};
     f(1);
   };
   const eyes = (x, y, z, r = 0.055) =>
-    two((s) => S("#1c1716", s * x, y, z, r, r * 1.25, r));
+    two((s) => {
+      S("#221913", s * x, y, z, r, r * 1.16, r);
+      S("#fff3dd", s * x - r * 0.24, y + r * 0.3, z + r * 0.92, r * 0.21);
+    });
   const SK = ["#8d5a3b", "#f0c7a3", "#5b3826", "#d9a178", "#c08457", "#f7d9c0"],
     HA = ["#1d1512", "#7a4a22", "#15110f", "#30201a", "#2a1a12", "#d9a94a"],
     TO = ["#d9503f", "#318477", "#e8a92e", "#4b9d6e", "#8a5fb0", "#e57ba0"],
     PA = ["#34486b", "#5b4a3a", "#2c3a44", "#6a6f78", "#3b5a4a", "#45406b"];
   Fig.variantCount = SK.length;
+  Fig.skinTones = [...SK, "#482a21", "#b47e59"];
+  Fig.hairColors = [...HA, "#cfcac3", "#76449a"];
+  Fig.clothes = TO;
   const person = (o) => {
-    const { hair = "short", dress, grey, hat, tall = 1 } = o,
+    o = {
+      ...o,
+      hair: appearance?.style ?? o.hair,
+      dress: appearance?.dress ?? o.dress,
+    };
+    const { hair = "short", dress, hat, tall = 1 } = o,
       k = tall,
       hd = 0.435 * Math.sqrt(k),
       w = o.w || 0.36,
       Y = (y) => y * k;
-    const h = grey ? "#cfcac3" : "hair",
+    const h = "hair",
       top = o.top || "top";
     if (!o.sit) {
       if (dress)
@@ -262,23 +275,31 @@ const Fig = {};
       0.68,
     );
     two((s) => {
-      C(top, s * w * 1.02 * k ** 0.5, Y(1.86), 0, 0.13, 0.1, Y(0.42), [
-        3.14,
-        0,
-        s * 0.22,
-      ]);
-      C(
-        "sk",
-        s * (w * 1.02 + 0.1 * k) * k ** 0.5,
-        Y(1.46),
-        0,
-        0.09,
-        0.07,
-        Y(0.32),
-        [2.8, 0, s * 0.1],
+      const reach = s * (w + 0.075) * Math.sqrt(k);
+      S(
+        top,
+        reach,
+        Y(1.54),
+        0.022,
+        0.145 * Math.sqrt(k),
+        Y(0.398),
+        0.15 * Math.sqrt(k),
+        [-0.13, 0, s * 0.21],
       );
-      S("sk", s * (w * 1.02 + 0.13 * k) * k ** 0.5, Y(1.12), 0.11, 0.1);
+      S(
+        "sk",
+        s * (w + 0.15) * Math.sqrt(k),
+        Y(1.145),
+        0.096,
+        0.116 * Math.sqrt(k),
+        0.137 * Math.sqrt(k),
+        0.124 * Math.sqrt(k),
+      );
     });
+    T(top, 0, Y(1.925), 0, 0.171 * Math.sqrt(k), 0.057 * Math.sqrt(k));
+    for (const dy of [1.69, 1.5]) {
+      S("#f5d4a2", 0, Y(dy), w * 0.646 * Math.sqrt(k), 0.036);
+    }
     const y = Y(1.95) + hd * 0.95;
     C("sk", 0, Y(1.92), 0, 0.12, 0.12, 0.25);
     S("sk", 0, y, 0, hd, hd * 1.03, hd);
@@ -303,6 +324,23 @@ const Fig = {};
           hd * 0.38,
         ),
       );
+    if (hair === "curls") {
+      for (let i = 0; i < 12; i++) {
+        const angle = (i * Math.PI) / 6;
+        S(
+          h,
+          Math.sin(angle) * hd * 0.9,
+          y + hd * (0.49 + 0.18 * Math.cos(angle)),
+          Math.cos(angle) * hd * 0.86 - hd * 0.13,
+          hd * 0.36,
+        );
+      }
+      S(h, 0, y + hd * 0.97, -hd * 0.1, hd * 0.87, hd * 0.53, hd * 0.84);
+    }
+    if (hair === "wrap") {
+      S("top", 0, y + 0.09, -0.14, hd * 1.21, hd * 1.24, hd * 1.06);
+      S("top", 0, y - hd * 0.86, -0.1, hd * 1.23, hd * 0.49, hd * 0.94);
+    }
     if (hat) hat(y, hd);
   };
   const beast = (o) => {
@@ -445,21 +483,20 @@ const Fig = {};
       two((s) =>
         S("#ffeecf", s * 0.64, 1.4, -0.36, 0.48, 0.87, 0.18, [0, 0, -s * 0.56]),
       );
-      person({ hair: "long", dress: true, top: "#fff2d5" });
+      person({ top: "#fff2d5" });
       T("#edb84b", 0, 2.99, 0, 0.4, 0.067);
     },
     1,
   );
-  D("woman", "Woman", PP, () => person({ hair: "long", dress: 1 }), 1);
-  D("man", "Man", PP, () => person({ w: 0.42, tall: 1.06 }), 1);
-  D(
-    "girl",
-    "Girl",
-    PP,
-    () => person({ hair: "tails", dress: 1, tall: 0.68 }),
-    1,
-  );
-  D("boy", "Boy", PP, () => person({ tall: 0.68 }), 1);
+  D("adult", "Adult", PP, () => person({}), 1);
+  D("teen", "Teen", PP, () => person({ tall: 0.86 }), 1);
+  D("child", "Child", PP, () => person({ tall: 0.68 }), 1);
+  D("older", "Older adult", PP, () => person({ tall: 0.99 }), 1);
+  D("wrap", "Person in scarf", PP, () => person({}), 1);
+  D("woman", "Adult in dress", PP, () => person({}), 1);
+  D("man", "Adult in pants", PP, () => person({ w: 0.42, tall: 1.06 }), 1);
+  D("girl", "Child in dress", PP, () => person({ tall: 0.68 }), 1);
+  D("boy", "Child in pants", PP, () => person({ tall: 0.68 }), 1);
   D(
     "baby",
     "Baby",
@@ -479,10 +516,10 @@ const Fig = {};
   );
   D(
     "elder",
-    "Grandparent",
+    "Cane user",
     PP,
     () => {
-      person({ grey: 1, hair: "bun", tall: 0.95 });
+      person({ tall: 0.95 });
       C("#7a4b2a", 0.72, 0, 0.3, 0.05, 0.05, 1.25);
       S("#7a4b2a", 0.72, 1.27, 0.3, 0.1, 0.07, 0.16);
       two((s) => T("#333333", s * 0.14, 2.2, 0.35, 0.1, 0.018, [1.57, 0, 0]));
@@ -491,7 +528,7 @@ const Fig = {};
   );
   D(
     "chair",
-    "Wheelchair",
+    "Wheelchair user",
     PP,
     () => {
       two((s) => {
@@ -503,12 +540,22 @@ const Fig = {};
       B("#3b4d66", 0, 0.7, -0.45, 0.9, 0.95, 0.1);
       const o = out;
       out = [];
-      person({ hair: "short", sit: 1 });
+      person({ sit: 1 });
       for (let i = 1; i < out.length; i += 9) out[i] -= 0.35;
       for (const v of out) o.push(v);
       out = o;
+      if (appearance.dress) S("top", 0, 0.9, 0.39, 0.44, 0.21, 0.59);
       two((s) => {
-        C("pants", s * 0.2, 0.86, 0, 0.15, 0.13, 0.75, [1.57, 0, 0]);
+        C(
+          appearance.dress ? "top" : "pants",
+          s * 0.2,
+          0.86,
+          0,
+          0.15,
+          0.13,
+          0.75,
+          [1.57, 0, 0],
+        );
         C("pants", s * 0.2, 0.2, 0.75, 0.11, 0.12, 0.65);
         S("#4a3326", s * 0.2, 0.18, 0.83, 0.13, 0.1, 0.22);
       });
@@ -552,7 +599,7 @@ const Fig = {};
     "Doctor",
     PP,
     () => {
-      person({ hair: "bun", top: "#f4f6f8" });
+      person({ top: "#f4f6f8" });
       T("#39536b", 0, 1.78, 0.1, 0.25, 0.035, [0.5, 0, 0]);
       S("#b9c2ca", 0, 1.5, 0.3, 0.08);
     },
@@ -560,7 +607,7 @@ const Fig = {};
   );
   D(
     "hero",
-    "Hero",
+    "Superhero",
     PP,
     () => {
       person({ w: 0.44 });
@@ -910,7 +957,7 @@ const Fig = {};
         [0.42, 1.5],
         [0.2, 1.9],
       ]);
-      S("#e3b58f", 0, 2.1, 0, 0.33);
+      S("sk", 0, 2.1, 0, 0.33);
       eyes(0.12, 2.14, 0.31);
       C("#f3f3f3", 0, 2.05, 0.24, 0.27, 0.02, 1, [2.9, 0, 0]);
       C("a", 0, 2.28, 0, 0.62, 0.6, 0.06);
@@ -926,7 +973,7 @@ const Fig = {};
     "Fairy",
     FA,
     () => {
-      person({ hair: "long", dress: 1, tall: 0.75 });
+      person({ tall: 0.75 });
       two((s) => {
         S("#c9ecf5", s * 0.6, 1.75, -0.3, 0.42, 0.6, 0.05, [0, 0, -s * 0.6]);
         S("#c9ecf5", s * 0.5, 1.1, -0.3, 0.3, 0.42, 0.05, [0, 0, s * 0.6]);
@@ -975,11 +1022,36 @@ const Fig = {};
     ["#f3e3bd", "#a9cbd9", "#d98f78", "#b8cfa0", "#f4f1ea", "#c5b1d8"],
   );
   D("castle", "Castle", PL, () => {
-    B("#b3aea4", 0, 0, 0, 2.6, 1.7, 2.0);
+    B("#c69d73", 0, 0, 0, 2.6, 1.7, 2.0);
+    B("#ecd2a1", 0, 1.57, 0, 2.6, 0.16, 2.12);
+    B("#a8784b", 0, 0.04, 0, 2.65, 0.28, 2.1);
     for (const x of [-1.3, 1.3])
       for (const z of [-1, 1]) {
-        C("#c3beb4", x, 0, z, 0.5, 0.46, 2.7);
-        C("#4d5f9c", x, 2.7, z, 0.62, 0.02, 1.1);
+        L("#e6cba0", x, 0, z, [
+          [0, 0],
+          [0.54, 0],
+          [0.54, 0.28],
+          [0.47, 0.36],
+          [0.45, 2.38],
+          [0.53, 2.47],
+          [0.53, 2.66],
+          [0.44, 2.74],
+          [0, 2.74],
+        ]);
+        L("#385783", x, 2.69, z, [
+          [0, 0],
+          [0.63, 0],
+          [0.65, 0.07],
+          [0.51, 0.21],
+          [0.37, 0.59],
+          [0.06, 1.14],
+          [0, 1.14],
+        ]);
+        S("#f2b945", x, 3.86, z, 0.091);
+        for (const sign of [-1, 1]) {
+          S("#593d32", x, 2.05, z + sign * 0.45, 0.104, 0.214, 0.023);
+          S("#593d32", x + sign * 0.45, 2.05, z, 0.023, 0.214, 0.104);
+        }
       }
     for (let i = -2; i < 3; i++) {
       B("#c3beb4", i * 0.42, 1.7, 0.92, 0.24, 0.26, 0.18);
@@ -987,6 +1059,10 @@ const Fig = {};
     }
     B("#4a3222", 0, 0, 1, 0.85, 1, 0.08);
     S("#4a3222", 0, 1, 1, 0.425, 0.42, 0.04);
+    for (let i = -2; i <= 2; i++)
+      B("#99613c", i * 0.148, 0.03, 1.09, 0.136, 1.22 - i * i * 0.042, 0.055);
+    for (const y of [0.36, 0.93]) B("#48322a", 0, y, 1.12, 0.78, 0.064, 0.053);
+    S("#e5af42", 0.19, 0.67, 1.15, 0.059);
     C("#6b4326", 0, 1.6, 0, 0.04, 0.04, 2.4);
     B("#d9503f", 0.4, 3.5, 0, 0.75, 0.42, 0.05);
   });
@@ -1075,22 +1151,80 @@ const Fig = {};
     "Boat",
     TH,
     () => {
-      for (let i = 0; i < 9; i++) {
-        const w = 0.75 * Math.sqrt(1 - ((i - 3.5) / 5.6) ** 2);
-        B("a", 0, 0.1, -1.2 + i * 0.3, w * 2, 0.55, 0.31);
+      L(
+        "a",
+        0,
+        0,
+        0,
+        [
+          [0, 0],
+          [0.38, 0],
+          [0.6, 0.28],
+          [0.73, 0.61],
+          [0, 0.61],
+        ],
+        undefined,
+        24,
+        2.05,
+      );
+      L(
+        "#ffe5b5",
+        0,
+        0.43,
+        0,
+        [
+          [0.66, 0],
+          [0.7, 0.084],
+        ],
+        undefined,
+        24,
+        2.05,
+      );
+      C("#754427", 0, 0.58, 0.05, 0.047, 0.036, 2.88);
+      L(
+        "#b47844",
+        0,
+        0.6,
+        0,
+        [
+          [0, 0],
+          [0.76, 0],
+          [0.76, 0.085],
+          [0.68, 0.1],
+          [0, 0.1],
+        ],
+        undefined,
+        24,
+        2.05,
+      );
+      // Two bowed sheets of sailcloth, cut from the same curved surface.
+      for (const side of [-1, 1]) {
+        const point = (i, j) => {
+          const u = i / 8,
+            v = j / 6,
+            angle = u * Math.PI;
+          return [
+            [
+              0.29 * Math.sin(angle) * (1 - v),
+              0.87 + v * (side < 0 ? 2.4 : 1.98) + u * 0.14 * (1 - v),
+              0.05 + side * (0.09 + 1.19 * u * (1 - v)),
+            ],
+            [1, 0.1, -side * 0.76 * Math.cos(angle)],
+          ];
+        };
+        const sheet = [];
+        for (let i = 0; i < 8; i++)
+          for (let j = 0; j < 6; j++)
+            quad(
+              sheet,
+              point(i, j),
+              point(i + 1, j),
+              point(i + 1, j + 1),
+              point(i, j + 1),
+            );
+        put(side < 0 ? "#fff6da" : "#f0cf90", [0, 0, 0], undefined, sheet);
       }
-      B("#e6cfa0", 0, 0.6, -0.1, 1.25, 0.08, 2.1);
-      C("#6b4326", 0, 0.6, 0.1, 0.06, 0.05, 2.8);
-      for (let i = 0; i < 12; i++)
-        B(
-          "#fbfaf5",
-          0,
-          0.95 + i * 0.19,
-          -0.05 - (12 - i) * 0.055,
-          0.04,
-          0.2,
-          (12 - i) * 0.11,
-        );
+      B("#d95631", 0, 3.23, -0.23, 0.044, 0.23, 0.57);
     },
     cols,
   );
@@ -2746,15 +2880,87 @@ const Fig = {};
     S(c, 1.04, 1.25, 0.05, 0.15);
     C("#3f6fb5", 0, -0.15, 0, 0.42, 0.44, 0.5);
   });
+  // Optional symbols are separate objects. No flag is assigned to a person.
+  const flag = (id, name, colors) => {
+    D(id, name, "Symbols", () => {
+      C("#915735", -0.95, 0, 0, 0.055, 0.055, 2.7);
+      S("#dda650", -0.95, 2.7, 0, 0.09);
+      C("#855634", -0.95, 0, 0, 0.43, 0.31, 0.13);
+      const stripe = 1.22 / colors.length;
+      colors.forEach((color, i) =>
+        B(color, 0.09, 2.55 - (i + 1) * stripe, 0, 2.04, stripe, 0.095),
+      );
+    });
+    Fig[id].keywords = "pride lgbt lgbtq flag";
+  };
+  flag("rainbow", "Pride", [
+    "#e40303",
+    "#ff8c00",
+    "#ffed00",
+    "#008026",
+    "#2447bb",
+    "#750787",
+  ]);
+  flag("trans", "Trans pride", [
+    "#5bcffa",
+    "#f5abb9",
+    "#ffffff",
+    "#f5abb9",
+    "#5bcffa",
+  ]);
+  flag("nonbinary", "Nonbinary", ["#fff430", "#ffffff", "#9c59d1", "#2d2d2d"]);
+  flag("bi", "Bi pride", [
+    "#d60270",
+    "#d60270",
+    "#9b4f96",
+    "#0038a8",
+    "#0038a8",
+  ]);
+  flag("lesbian", "Lesbian pride", [
+    "#d52d00",
+    "#ff9a56",
+    "#ffffff",
+    "#d362a4",
+    "#a30262",
+  ]);
+  flag("pan", "Pan pride", ["#ff218c", "#ffd800", "#21b1ff"]);
+  flag("ace", "Ace pride", ["#171717", "#a3a3a3", "#ffffff", "#800080"]);
+  Fig.trans.keywords += " transgender";
+  Fig.bi.keywords += " bisexual";
+  Fig.pan.keywords += " pansexual";
+  Fig.ace.keywords += " asexual";
+  D("starToken", "Star", "Symbols", () => {
+    for (let i = 0; i < 5; i++) {
+      const a = (i * 2 * Math.PI) / 5;
+      C("#ffc447", 0, 0.8, 0, 0.37, 0.045, 0.95, [0, 0, a]);
+    }
+  });
+  D("ring", "Circle", "Symbols", () =>
+    T("#4f998f", 0, 0.72, 0, 0.63, 0.12, [Math.PI / 2, 0, 0]),
+  );
+  D("sun", "Sun", "Symbols", () => {
+    S("#ffba30", 0, 0.75, 0, 0.53, 0.53, 0.23);
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5;
+      S("#ff952e", Math.sin(a) * 0.72, 0.75 + Math.cos(a) * 0.72, 0, 0.095);
+    }
+  });
   const cache = {};
+  const customMeshes = new WeakMap();
   Fig.mesh = (id, v) => {
-    const key = id + v;
-    if (cache[key]) return cache[key];
+    // Appearance records are immutable and shared by undo snapshots.
+    appearance = typeof v === "object" ? v : null;
+    if (appearance && customMeshes.has(v)) return customMeshes.get(v);
+    const key = id + ":" + v;
+    if (!appearance && cache[key]) return cache[key];
+    const custom = appearance;
+    if (custom) v = custom.outfit;
     const f = Fig[id];
+    appearance = custom ?? f.look?.(v);
     out = [];
     pal = {
-      sk: SK[v],
-      hair: HA[v],
+      sk: Fig.skinTones[custom?.skin ?? v],
+      hair: Fig.hairColors[appearance?.hair ?? v],
       top: TO[v],
       pants: PA[v],
       a: Array.isArray(f.a) ? f.a[v] : "#888888",
@@ -2775,12 +2981,15 @@ const Fig = {};
         lo[k] = Math.min(lo[k], out[i + k]);
         hi[k] = Math.max(hi[k], out[i + k]);
       }
-    return (cache[key] = {
+    const mesh = {
       data: new Float32Array(out),
       n: out.length / 9,
       lo,
       hi,
-    });
+    };
+    if (custom) customMeshes.set(custom, mesh);
+    else cache[key] = mesh;
+    return mesh;
   };
   Fig.box = (col, x, y, z, w, h, d) => {
     out = [];
@@ -2789,10 +2998,90 @@ const Fig = {};
     return out;
   };
   Fig.ids = Object.keys(Fig).filter((k) => Fig[k].build && k[0] != "_");
-  Fig.ids
-    .filter((k) => Fig[k].cat === PP || k == "fairy")
-    .forEach((k, i) => (Fig[k].v0 = [1, 2, 3, 0, 4, 5, 3, 2, 1, 0, 4, 3][i]));
-  Fig.cats = [RK, PP, AN, FA, NA, PL, TH];
+  const presets = {
+    adult: [0, "curls"],
+    teen: [4, "long"],
+    child: [2, "curls"],
+    older: [3, "short"],
+    wrap: [1, "wrap"],
+    woman: [1, "long", true],
+    man: [2, "short"],
+    girl: [3, "tails", true],
+    boy: [0, "short"],
+    baby: [4],
+    elder: [5, "bun"],
+    chair: [3, "short"],
+    officer: [2, "short"],
+    fire: [1, "short"],
+    doctor: [0, "bun"],
+    hero: [4, "short"],
+    angel: [2, "long", true],
+    fairy: [3, "long", true],
+    wizard: [1],
+  };
+  for (const [id, [v0, style, dress = false]] of Object.entries(presets)) {
+    const f = Fig[id];
+    f.v0 = v0;
+    f.person = true;
+    f.canDress = [
+      "adult",
+      "teen",
+      "child",
+      "older",
+      "wrap",
+      "woman",
+      "man",
+      "girl",
+      "boy",
+      "elder",
+      "chair",
+      "fairy",
+      "angel",
+    ].includes(id);
+    f.canStyle = !!style && !["fire", "officer"].includes(id);
+    f.canChangeHairColor = !["wizard", "fire", "officer"].includes(id);
+    if (!["fire", "officer", "doctor", "angel"].includes(id)) {
+      f.outfitColors = id === "wizard" ? f.a : Fig.clothes;
+      f.outfitNames =
+        id === "wizard"
+          ? ["Indigo", "Plum", "Green", "Red", "Gray", "Ochre"]
+          : ["Red", "Teal", "Gold", "Green", "Purple", "Pink"];
+    }
+    f.look = (v) =>
+      typeof v === "object"
+        ? v
+        : {
+            skin: v,
+            hair: ["elder", "older"].includes(id) ? 6 : v,
+            style,
+            dress,
+            outfit: v,
+          };
+    if (f.cat === PP) f.keywords = "person people";
+  }
+  for (const id of [
+    "adult",
+    "teen",
+    "child",
+    "older",
+    "wrap",
+    "woman",
+    "man",
+    "girl",
+    "boy",
+    "elder",
+    "chair",
+    "baby",
+  ]) {
+    Fig[id].keywords += " family friend";
+  }
+  for (const id of ["adult", "older", "woman", "man", "wrap", "chair", "elder"])
+    Fig[id].keywords +=
+      " grown-up parent caregiver mom dad woman man nonbinary";
+  for (const id of ["teen", "child", "girl", "boy"])
+    Fig[id].keywords += " kid girl boy sibling nonbinary";
+  Fig.wrap.keywords += " headscarf hijab";
+  Fig.cats = [RK, PP, AN, FA, NA, PL, TH, "Symbols"];
 }
 
 export default Fig;
