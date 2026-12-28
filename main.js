@@ -23,6 +23,31 @@ import {
   Ellipsis,
   Box,
 } from "lucide";
+
+// Safari can ignore viewport scale limits. Cancel native zoom without
+// stopping the tray's pointer events or single-finger shelf scrolling.
+document.addEventListener("gesturestart", (e) => e.preventDefault(), {
+  passive: false,
+});
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  },
+  { passive: false },
+);
+document.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.ctrlKey) e.preventDefault();
+  },
+  { passive: false },
+);
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "0"].includes(e.key))
+    e.preventDefault();
+});
+
 for (const [id, icon] of Object.entries({
   plus: Plus,
   minus: Minus,
