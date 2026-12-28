@@ -58,7 +58,14 @@ try {
   await p.mouse.down();
   await p.mouse.move(375, 265, { steps: 2 });
   await p.mouse.up();
-  const [file] = await Promise.all([p.waitForEvent("download"), tap("save")]);
+  await tap("cover");
+  assert(await p.locator("#privacy").isVisible());
+  await tap("resume");
+  await tap("save");
+  const [file] = await Promise.all([
+    p.waitForEvent("download"),
+    tap("download"),
+  ]);
   assert.equal(file.suggestedFilename(), "sandscape.png");
   await p.locator("#search").fill("fox");
   await tap("more");
@@ -71,6 +78,14 @@ try {
   await tap("k1");
   await tap("s-woman");
   assert(await p.locator("#figs").isVisible());
+  await tap("customize");
+  await p.getByRole("button", { name: "Very dark brown" }).tap();
+  await p.locator("#appearance select").first().selectOption("curls");
+  await tap("applyLook");
+  await tap("undo");
+  await tap("redo");
+  await tap("k7");
+  await tap("s-trans");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -1,3 +1,4 @@
+import { editFigure } from "./appearance";
 import { TrayHistory } from "./history";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/lora/latin-600.css";
@@ -11,6 +12,7 @@ import {
   Scan,
   Undo2,
   Redo2,
+  EyeOff,
   Camera,
   Ellipsis,
   Box,
@@ -21,6 +23,7 @@ for (const [id, icon] of Object.entries({
   home: Scan,
   undo: Undo2,
   redo: Redo2,
+  cover: EyeOff,
   save: Camera,
   more: Ellipsis,
   view: Box,
@@ -30,7 +33,7 @@ for (const [id, icon] of Object.entries({
   b.setAttribute("aria-label", b.title);
   b.textContent = "";
   b.append(createElement(icon, { width: 20, height: 20 }));
-  if (["view", "save"].includes(id)) {
+  if (["view", "save", "cover"].includes(id)) {
     const label = document.createElement("span");
     label.textContent = b.title;
     b.append(label);
@@ -436,7 +439,8 @@ o=vec4(tone(k),1.);}`,
     const base = (f) => {
       const k =
         f.t + f.v + "|" + f.yaw + "|" + f.tip + "|" + f.s + "|" + (f.spin || 0);
-      if (f.bk === k) return f.b;
+      if (f.bk === k && f.lastLook === f.v) return f.b;
+      f.lastLook = f.v;
       const m = Fig.mesh(f.t, f.v),
         r = R(f),
         d = m.data,
@@ -1255,7 +1259,7 @@ o=vec4(tone(k),1.);}`,
       gain,
       filt,
       loud = 0,
-      sound = true;
+      sound = false;
     const wake = () => {
       if (!sound || ac) return;
       try {
@@ -1389,7 +1393,7 @@ o=vec4(tone(k),1.);}`,
             say(
               open
                 ? "Covered as high as the sand can go here."
-                : "Buried. Use the shovel to find it again.",
+                : "Covered. Use the shovel to uncover it.",
             );
           }
         }
@@ -2064,11 +2068,16 @@ o=vec4(tone(k),1.);}`,
       touchd();
       return f;
     };
+    let lastSelected;
     const pick = (f) => {
+      if (!f) lastSelected = null;
       sel = f;
       $("figs").hidden = !f;
       if (f) {
-        $("fcol").hidden = !Fig[f.t].a;
+        if (f !== lastSelected) $("figs").scrollLeft = 0;
+        lastSelected = f;
+        $("customize").hidden = !Fig[f.t].person;
+        $("fcol").hidden = !Fig[f.t].a || Fig[f.t].person;
         $("fknk").hidden = f === held || stackOf(f).length < 2;
       }
       dirty = true;
@@ -2081,10 +2090,11 @@ o=vec4(tone(k),1.);}`,
       settle();
     };
     const FB = [
-      ["fbur", "Push down"],
-      ["fcov", "Bury"],
+      ["customize", "Customize"],
+      ["fbur", "Lower"],
+      ["fcov", "Cover"],
       ["fknk", "Knock over", (f) => knock(f)],
-      ["fup", "Pull up", (f) => (f.y = support(f, 99) + 0.5)],
+      ["fup", "Lift", (f) => (f.y = support(f, 99) + 0.5)],
       ["fturn", "Turn", (f) => (f.yaw += PI / 6)],
       [
         "ftip",
@@ -2148,7 +2158,11 @@ o=vec4(tone(k),1.);}`,
       burying = f;
     };
     const keydown = (e) => {
-      if (e.target.matches("input,select")) return;
+      if (
+        document.querySelector("dialog[open]") ||
+        e.target.matches("input,select")
+      )
+        return;
       if (e.key === "Escape") {
         menu(false);
         $("ask").hidden = $("info").hidden = true;
@@ -2239,10 +2253,10 @@ o=vec4(tone(k),1.);}`,
     );
     tools();
     const thumbs = {};
-    const thumb = (id) => {
-      if (thumbs[id]) return thumbs[id];
-      const N = Math.min(128, cv.width, cv.height),
-        m = gm(id, Fig[id].v0 || 0),
+    const thumb = (id, customLook) => {
+      if (!customLook && thumbs[id]) return thumbs[id];
+      const N = Math.min(customLook ? 320 : 128, cv.width, cv.height),
+        m = gm(id, customLook ?? Fig[id].v0 ?? 0),
         c = document.createElement("canvas");
       c.width = c.height = N;
       const oV = V,
@@ -2292,9 +2306,25 @@ o=vec4(tone(k),1.);}`,
       c.getContext("2d").drawImage(cv, 0, cv.height - N, N, N, 0, 0, N, N);
       V = oV;
       VP = oP;
-      return (thumbs[id] = c);
+      dirty = true;
+      return customLook ? c : (thumbs[id] = c);
     };
     TL.forEach(([i]) => $("t-" + i).prepend(thumb("_" + i)));
+    $("customize").onclick = () => {
+      if (!sel || !Fig[sel.t].person) return;
+      flush();
+      const target = sel;
+      editFigure(
+        target,
+        (look) => thumb(target.t, look),
+        (look) => {
+          target.v = look;
+          inside(target);
+          touchd();
+          mark();
+        },
+      );
+    };
     let cat = "Animals";
     const shelf = () => {
       $("cats").innerHTML = Fig.cats
@@ -2316,7 +2346,10 @@ o=vec4(tone(k),1.);}`,
       $("shelf").textContent = "";
       for (const id of Fig.ids.filter((i) =>
         $("search").value
-          ? Fig[i].name.toLowerCase().includes($("search").value.toLowerCase())
+          ? [Fig[i].name, Fig[i].keywords, Fig[i].cat]
+              .join(" ")
+              .toLowerCase()
+              .includes($("search").value.toLowerCase().trim())
           : Fig[i].cat === cat,
       )) {
         const b = document.createElement("button");
@@ -2512,6 +2545,10 @@ o=vec4(tone(k),1.);}`,
       pushing = false;
       $("search").value = "";
       cat = "Animals";
+      sound = false;
+      swipe = false;
+      $("sound").setAttribute("aria-pressed", false);
+      $("swipe").setAttribute("aria-pressed", false);
       shelf();
       $("shelf").scrollLeft = 0;
       $("home").click();
@@ -2669,7 +2706,7 @@ o=vec4(tone(k),1.);}`,
     } else {
       hist.reset(save());
       if (location.hash === "#example") example();
-      say("Drag bare sand to orbit. Pinch or scroll to zoom.");
+      say("Drag empty sand to look around. Pinch or scroll to zoom.");
     }
     setTool("hand");
     $("home").onclick = () => {
@@ -2681,7 +2718,13 @@ o=vec4(tone(k),1.);}`,
     };
     $("plus").onclick = () => zoom(0.83);
     $("minus").onclick = () => zoom(1.2);
-    $("save").onclick = () => {
+    $("cover").onclick = () => {
+      menu(false);
+      stop();
+      $("privacy").showModal();
+    };
+    $("save").onclick = () => $("export").showModal();
+    $("download").onclick = () => {
       pick(null);
       draw();
       const link = document.createElement("a");
@@ -2705,6 +2748,7 @@ o=vec4(tone(k),1.);}`,
       "webglcontextlost",
       (event) => {
         event.preventDefault();
+        document.querySelector("dialog[open]:not(#privacy)")?.close();
         cancelAnimationFrame(frame);
         stop();
         clearTimeout(say.t);

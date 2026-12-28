@@ -1,12 +1,12 @@
 # Sandscape
 
-A client-led digital sand tray for supervised sessions. Choose Move and drag bare sand to orbit. Pinch or scroll to zoom. View cycles through angled, overhead and low perspectives. Tap or drag a miniature from the shelf, then select it to rotate, resize, bury or remove it. Dig with Shovel to reveal the blue base. Bucket adds sand. Tap the current tool again to put it away. More offers damp sand, an example, replay and a fresh start.
+A client-led digital sand tray for supervised sessions. Choose Move and drag bare sand to orbit. Pinch or scroll to zoom. View cycles through angled, overhead and low perspectives. Tap or drag a miniature from the shelf, then select it to rotate, resize, cover or remove it. Dig with Shovel to reveal the blue base. Bucket adds sand. Tap the current tool again to put it away. More offers damp sand, an example, replay and a fresh start.
 
 ## Discovery and design decisions
 
 - [Sandplay Therapists of America](https://www.sandplay.org/about-sandplay/what-is-sandplay/) describes a protected setting with sand, water and miniature objects. The bounded tray opens empty. There are no tasks, suggested stories, automated interpretations or scoring. The therapist provides the relational context.
 - [GoodTherapy's overview](https://www.goodtherapy.org/learn-about-therapy/types/sand-tray-sand-play-therapy) describes introducing materials and establishing comfort. Offer a brief demonstration on an empty practice tray, clear it, then let the client choose how to use the space. Ask permission before discussing or capturing the scene. Allow silence.
-- These are design inferences from introductory sources. Digital play lacks tactile feedback and the 79 figures represent a limited set of identities, relationships and symbols. Review with clinicians and intended users before clinical use. No clinical outcomes have been evaluated.
+- These are design inferences from introductory sources. Digital play lacks tactile feedback and the 94 miniatures represent a limited set of identities, relationships and symbols. Review with clinicians and intended users before clinical use. No clinical outcomes have been evaluated.
 
 ## Privacy and limitations
 
@@ -21,3 +21,7 @@ Use Node 22.12+ and run `npm ci`, then `npm run dev`. For production run `npm ru
 After building, run `npx playwright install chromium` and `npm test`, or set CHROME_PATH to an installed Chromium executable. The smoke test exercises layout, touch placement, editing, simulated WebGL context loss and recovery, camera controls, digging, undo, download and clearing the scene and search field.
 
 Project-local skills under .agents/skills come from [Matt Pocock's skills](https://github.com/mattpocock/skills), excluding deprecated and in-progress material. License in .agents/LICENSE.
+
+## Inclusion preview
+
+Select a figure under People and choose Customize. The Symbols shelf includes optional Pride flags and abstract shapes. Hide tray temporarily covers the screen. It has no passcode. See [the inclusion audit](INCLUSION.md) for design decisions, limitations and next steps.
