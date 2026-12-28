@@ -25,3 +25,11 @@ Project-local skills under .agents/skills come from [Matt Pocock's skills](https
 ## Inclusion preview
 
 Select a figure under People and choose Customize. The Symbols shelf includes optional Pride flags and abstract shapes. Hide tray temporarily covers the screen. It has no passcode. See [the inclusion audit](INCLUSION.md) for design decisions, limitations and next steps.
+
+## Graphics and iPad testing
+
+Open `/?check=1#example` in Safari on an eighth-generation iPad and tap **Run 10-second graphics check**. Keep the tab in front and leave the tray untouched. This moves the camera and refreshes the shadow map every frame. The result stays in the tab. It reports average animation frames per second and the 95th percentile frame interval in milliseconds. Adaptive means resolution was reduced at least once. The test targets 30 fps or faster with p95 under 50 ms. These are goals pending physical device testing.
+
+Run once cold, then repeat after ten minutes of sculpting, dragging and zooming in landscape and portrait. Check for touch lag, thermal slowdown, missing textures after backgrounding, and exports at full resolution. The camera check alone cannot measure Pencil latency or CPU cost of many stacked objects.
+
+The drawing buffer is capped at about 1.45 megapixels. After sustained slow rendering, the app temporarily uses 74% of each dimension, preserving the physics grid and restoring detail on idle or export. Indexed buffers avoid uploading repeated vertices. Run `node geometry.test.mjs` to compare buffer sizes for all shelf models and verify that indices preserve each triangle. This measures mesh buffer payload only and excludes CPU geometry, textures, render targets and browser memory.

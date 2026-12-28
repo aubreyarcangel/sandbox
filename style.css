@@ -738,3 +738,14 @@ dialog form {
     font-size: 0;
   }
 }
+#graphics-check {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--sand);
+  color: var(--on);
+  max-width: 80%;
+  white-space: normal;
+}
