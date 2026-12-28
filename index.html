@@ -2,8 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <title>Sandscape | 3D sand tray</title>
+    <link rel="icon" href="data:," />
+
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Sandscape | Sand tray</title>
   </head>
   <body>
     <header>
@@ -16,64 +18,133 @@
           /></svg
         >Sandscape
       </h1>
-      <div class="actions">
-        <button id="undo" aria-label="Undo"></button
-        ><button id="redo" aria-label="Redo"></button><i></i
-        ><button id="clear" aria-label="Clear tray">
-          <span>Clear tray</span></button
-        ><button id="save" aria-label="Save image">
-          <span>Save image</span>
+      <button id="undo">Undo</button><button id="redo">Redo</button
+      ><button id="view">View</button><button id="save">Save image</button
+      ><button id="more" aria-expanded="false">More</button>
+    </header>
+    <main id="stage">
+      <div id="tools"></div>
+      <div id="camera">
+        <button id="plus">Zoom in</button><button id="minus">Zoom out</button
+        ><button id="home">Reset view</button>
+      </div>
+      <canvas
+        id="c"
+        aria-label="Sand tray. Drag on the sand to use the chosen tool, drag a figure to move it."
+      ></canvas>
+      <p hidden id="hint" style="margin: 0" role="status">
+        Drag the sand to orbit. Pinch or scroll to zoom.
+      </p>
+
+      <div id="sizes">
+        <span>Size</span
+        ><button id="z0" aria-label="Small tool">
+          <i style="--d: 9px"></i></button
+        ><button id="z1" aria-label="Medium tool">
+          <i style="--d: 18px"></i></button
+        ><button id="z2" aria-label="Large tool">
+          <i style="--d: 28px"></i>
         </button>
       </div>
-    </header>
-    <main>
-      <section>
-        <nav></nav>
-        <article>
-          <div class="frame">
-            <canvas
-              id="tray"
-              width="1200"
-              height="900"
-              aria-label="Sand tray"
-            ></canvas>
-            <div id="edit" hidden></div>
-          </div>
-          <footer>
-            <label
-              >Brush size<input
-                aria-label="Brush size"
-                type="range"
-                min="12"
-                max="110"
-                value="42" /><b></b></label
-            ><i></i>
-            <div id="tones">Sand</div>
-            <button
-              id="focus"
-              aria-label="Toggle distraction-free view"
-            ></button>
-          </footer>
-        </article>
-      </section>
-      <aside>
-        <div class="heading">
-          <h2>Miniatures</h2>
-          <button id="search" aria-label="Search miniatures"></button>
-        </div>
-        <input
-          id="query"
-          hidden
-          type="search"
-          placeholder="Search miniatures"
-          aria-label="Find miniature"
-        /><select aria-label="Category">
-          <option>All categories</option>
+      <div class="row" id="figs" hidden></div>
+      <div id="menu" hidden>
+        <button id="replay">Watch how it was built</button>
+        <button id="damp" aria-pressed="false">
+          Damp sand (holds its shape)
+        </button>
+        <button id="swipe" aria-pressed="false">Swipe to knock over</button>
+        <button id="sound" aria-pressed="true">Sound</button>
+        <select id="tone" aria-label="Sand color">
+          <option>Golden sand</option>
+          <option>Earth sand</option>
+          <option>Pale sand</option>
         </select>
-        <div id="grid"></div>
-      </aside>
+        <button id="demo">Load example</button
+        ><button id="fresh">New tray</button>
+        <button id="help">How to use it</button>
+      </div>
+      <div class="sheet" id="ask" hidden>
+        <div role="dialog" aria-label="Start a new tray">
+          <h2>Start a new tray?</h2>
+          <p>This will clear the current scene and its undo history.</p>
+          <button id="yes" aria-pressed="true">New tray</button>
+          <button id="no">Keep this one</button>
+        </div>
+      </div>
+      <div class="sheet" id="info" hidden>
+        <div role="dialog" aria-label="How to use it">
+          <h2>How to use it</h2>
+          <ul>
+            <li>
+              <b>Move objects:</b> choose Move, or tap any object, then drag it.
+              Drop one on another to stack them.
+            </li>
+            <li>
+              <b>Shape the sand:</b> choose the shovel, bucket, smoother or
+              rake. The Size dots change how big the tool is.
+            </li>
+            <li>
+              <b>Put a tool down:</b> let go and it drops where it is. Touch it
+              to pick it up again, or tap its button to put it back on the
+              shelf.
+            </li>
+            <li>
+              <b>Knock over a stack:</b> tap anything in the stack, then Knock
+              over. Or turn on Swipe to knock over in More, choose Move, and
+              swipe through it from the sand.
+            </li>
+            <li>
+              <b>Dig around something:</b> with the shovel, drag beside it or
+              hold still for a hole. It sinks as the sand goes.
+            </li>
+            <li>
+              <b>Bury:</b> tap an object, then hold Push down, or tap Bury to
+              cover it completely.
+            </li>
+            <li>
+              <b>Add objects:</b> tap one on the shelf, or pull it up into the
+              tray.
+            </li>
+            <li>
+              <b>Look around:</b> in Move, drag empty sand to orbit. Pinch or
+              scroll to zoom. View cycles through three angles. Three or more
+              fingers all move the sand while a tool is chosen.
+            </li>
+          </ul>
+          <p>
+            This is a prototype for trying out the feel, not for use in
+            sessions. Save an image before leaving. Reloading clears the tray.
+          </p>
+          <button id="ok" aria-pressed="true">Got it</button>
+        </div>
+      </div>
     </main>
-    <noscript>Enable JavaScript to use the interactive tray.</noscript>
+
+    <footer>
+      <div class="row" id="play" hidden>
+        <button id="pp">Play</button
+        ><input
+          id="seek"
+          type="range"
+          min="0"
+          value="0"
+          aria-label="Step in the scene"
+        /><button id="pdone" aria-pressed="true">Done</button>
+      </div>
+      <div id="lib">
+        <div id="library">
+          <input
+            type="search"
+            id="search"
+            placeholder="Search miniatures"
+            aria-label="Search miniatures"
+          />
+          <div class="row" id="cats"></div>
+        </div>
+        <div class="row" id="shelf"></div>
+      </div>
+    </footer>
+
     <script type="module" src="/main.js"></script>
   </body>
 </html>

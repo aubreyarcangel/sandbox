@@ -6,48 +6,47 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
 });
 try {
-  const p = await browser.newPage({ hasTouch: true });
-  p.setDefaultTimeout(4500);
+  const p = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 1080, height: 810 },
+  });
+  p.setDefaultTimeout(30000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(server.resolvedUrls.local[0]);
-  await p.waitForSelector("#grid img");
-  for (const [width, height] of [
-    [1280, 800],
-    [390, 844],
-    [810, 1080],
-    [1080, 810],
-  ]) {
-    await p.setViewportSize({ width, height });
-    assert.equal(await p.locator("#grid img").count(), 25);
-    const rect = await p.locator("#tray").boundingBox();
-    assert(rect.width > 300 && rect.height > 300);
-  }
-  await p.locator("#grid button").first().tap();
-  await p.touchscreen.tap(350, 325);
-  await p.locator("[title=Larger]").tap();
-  await p.locator("#undo").tap();
-  await p.locator("#redo").tap();
-  const pixels = () =>
-    p
-      .locator("#tray")
-      .evaluate((el) =>
-        Array.from(el.getContext("2d").getImageData(600, 450, 1, 1).data),
-      );
-  const before = await pixels();
-  await p.locator("[title=Water]").tap();
-  await p.locator("#tray").tap();
-  assert.notDeepEqual(await pixels(), before);
-  await p.locator("#undo").tap();
-  assert.deepEqual(await pixels(), before);
-  const [file] = await Promise.all([
-    p.waitForEvent("download"),
-    p.locator("#save").tap(),
-  ]);
+  await p.waitForSelector("#s-fox");
+  const tap = (id) => p.locator("#" + id).tap();
+  const shot = () => p.locator("#c").screenshot({ timeout: 30000 });
+  const start = await shot();
+  await tap("s-fox");
+  await tap("fbig");
+  await tap("fturn");
+  await tap("undo");
+  await tap("redo");
+  await tap("view");
+  const above = await shot();
+  assert(!above.equals(start));
+  await tap("home");
+  await tap("t-dig");
+  await p.mouse.move(410, 360);
+  await p.mouse.down();
+  await p.mouse.move(540, 410, { steps: 4 });
+  await p.mouse.up();
+  await tap("t-hand");
+  await p.mouse.move(300, 250);
+  await p.mouse.down();
+  await p.mouse.move(375, 265, { steps: 2 });
+  await p.mouse.up();
+  const [file] = await Promise.all([p.waitForEvent("download"), tap("save")]);
   assert.equal(file.suggestedFilename(), "sandscape.png");
-  p.on("dialog", (d) => d.accept());
-  await p.locator("#clear").tap();
+  await tap("more");
+  await tap("fresh");
+  await tap("yes");
   assert(await p.locator("#undo").isDisabled());
+  await p.setViewportSize({ width: 810, height: 1080 });
+  await tap("k1");
+  await tap("s-woman");
+  assert(await p.locator("#figs").isVisible());
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
